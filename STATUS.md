@@ -1,6 +1,6 @@
 # Status
 
-**Last session:** 2026-07-21 (day 7 — Action promoted everywhere, v1 frozen)
+**Last session:** 2026-11-28 (maintenance — SDK 1.14.0, Actions bumps, PR test workflow)
 **Phase:** 2 (CI integration) — 3 of 5 items done; launch posting still on Fred
 
 ## Current state
@@ -32,6 +32,14 @@ CLI's JSON output as the feed; likely a `--format html` changelog page the
 Action can push to GitHub Pages, so it needs no hosting from us.
 
 ## Open risks / notes
+- 2026-11-28 maintenance: `@anthropic-ai/sdk` 0.110.0 → 1.14.0 (no call-site
+  changes; rewrite path checked with a mocked fetch, not a live API call).
+  Audit stayed at 0 vulnerabilities. Workflows now use checkout v7,
+  configure-pages v6, upload-pages-artifact v5, deploy-pages v5. New
+  `.github/workflows/test.yml` runs `npm test` on Node 22 for pull requests.
+  `engines` is still `>=18.3` (Node 18 and 20 are end-of-life); left as-is
+  pending a support-policy decision. The published `v1` Action tag was not
+  moved.
 - Action CI runs are heuristic-only on our repo (no key in CI); optional
   investor ask open to add ANTHROPIC_API_KEY as a repo secret.
 - Rewrite before/after on the landing page is illustrative; replace with

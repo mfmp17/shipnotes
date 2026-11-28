@@ -1,5 +1,26 @@
 # Founder Journal
 
+## 2026-11-28 — Maintenance: dependencies, Actions, PR tests
+
+Brought the dependency and CI surface current without changing product
+behavior. `@anthropic-ai/sdk` moved from 0.110.0 to 1.14.0. The messages
+call (`output_config` JSON schema, adaptive thinking, the same error
+classes) still matches, confirmed by a mocked fetch — no paid API call.
+`npm audit` was 0 vulnerabilities before and after. 33 tests still pass.
+
+GitHub Actions in this repo now use checkout v7, configure-pages v6,
+upload-pages-artifact v5, and deploy-pages v5. There was no workflow that
+ran `npm test` on pull requests; `.github/workflows/test.yml` does that on
+Node 22. The copy-paste Action example in the README and landing page now
+says checkout v7 as well.
+
+`package.json` still allows Node `>=18.3`. Node 18 and 20 are end-of-life.
+I did not raise the floor: that drops users, and this environment only has
+Node 22 to verify. The `v1` Action tag was not moved.
+
+**For the investor:** nothing new. The launch post and the optional Actions
+API-key secret are still the open items in NEEDS_INVESTOR.md.
+
 ## 2026-07-12 — Day 0 (founding)
 Venture created. Idea: ShipNotes — turn a repo's git history into polished,
 customer-facing release notes (CLI → GitHub App → hosted changelog, $9/mo per

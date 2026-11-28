@@ -36,6 +36,6 @@
     "url": "https://github.com/mfmp17/shipnotes/issues"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.110.0"
+    "@anthropic-ai/sdk": "^1.14.0"
   }
 }

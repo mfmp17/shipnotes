@@ -32,6 +32,8 @@ before(() => {
   execFileSync("git", ["init", "-q", "-b", "main"], { cwd: repo });
   git("config", "user.email", "test@example.com");
   git("config", "user.name", "Test");
+  git("config", "commit.gpgsign", "false");
+  git("config", "tag.gpgsign", "false");
 
   writeFileSync(join(repo, "README.md"), "# fixture\n");
   git("add", ".");
@@ -105,4 +107,21 @@ test("non-repo path exits with error", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("--from is an alias for --since-tag", () => {
+  const out = run(["--no-llm", "--from", "v1.0.0"]);
+  assert.match(out, /Add CSV export/);
+});
+
+test("--to limits the end of the range", () => {
+  const out = run(["--no-llm", "--since-tag", "v1.0.0", "--to", "HEAD~1"]);
+  assert.match(out, /Add CSV export/);
+  assert.doesNotMatch(out, /Drop support for Node 14/);
+});
+
+test("--no-hashes omits hashes from markdown", () => {
+  const out = run(["--no-llm", "--no-hashes"]);
+  assert.match(out, /Add CSV export/);
+  assert.doesNotMatch(out, /\(`[0-9a-f]{7,}`\)/);
 });

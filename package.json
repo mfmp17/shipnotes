@@ -12,12 +12,14 @@
     "README.md"
   ],
   "scripts": {
+    "lint": "node scripts/lint.js",
+    "build": "node scripts/build.js",
     "test": "node --test",
     "demo": "node scripts/make-demo.js",
     "site": "node scripts/make-site.js"
   },
   "engines": {
-    "node": ">=18.3"
+    "node": ">=20"
   },
   "author": "mfmp17",
   "keywords": [
@@ -36,6 +38,6 @@
     "url": "https://github.com/mfmp17/shipnotes/issues"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.110.0"
+    "@anthropic-ai/sdk": "^1.23.0"
   }
 }

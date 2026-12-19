@@ -1,10 +1,10 @@
 import { parseArgs } from "node:util";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { readCommits, latestTag, isGitRepo } from "./gitlog.js";
+import { readCommits, latestTag, isGitRepo, assertSafeRef } from "./gitlog.js";
 import { groupCommits, isEmpty } from "./group.js";
 import { renderMarkdown, renderHtml, renderJson } from "./render.js";
-import { hasApiKey, rewriteWithClaude, Anthropic } from "./llm.js";
+import { hasApiKey, rewriteWithClaude, describeLlmError } from "./llm.js";
 
 const HELP = `shipnotes — turn git history into customer-facing release notes
 
@@ -32,8 +32,9 @@ shipnotes still produces grouped notes from commit messages alone.`;
 
 export async function main(argv = process.argv.slice(2)) {
   let opts;
+  let positionals;
   try {
-    ({ values: opts } = parseArgs({
+    ({ values: opts, positionals } = parseArgs({
       args: argv,
       allowPositionals: true,
       options: {
@@ -63,13 +64,32 @@ export async function main(argv = process.argv.slice(2)) {
   }
   if (opts.version) {
     // readFileSync instead of a JSON import: `with { type: "json" }` only
-    // parses at runtime on Node >= 20.10, and engines promises 18.3.
+    // parses at runtime on Node >= 20.10.
     const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
     process.stdout.write(pkg.version + "\n");
     return 0;
   }
+
+  if (positionals.length === 0) {
+    process.stderr.write(`shipnotes: missing command (expected generate)\n\n${HELP}\n`);
+    return 2;
+  }
+  if (positionals[0] !== "generate" || positionals.length > 1) {
+    process.stderr.write(`shipnotes: unknown command "${positionals.join(" ")}" (expected generate)\n`);
+    return 2;
+  }
+
   if (!["md", "html", "json"].includes(opts.format)) {
     process.stderr.write(`shipnotes: unknown format "${opts.format}" (expected md, html or json)\n`);
+    return 2;
+  }
+
+  try {
+    assertSafeRef(opts.to, "to");
+    if (opts["since-tag"]) assertSafeRef(opts["since-tag"], "since-tag");
+    if (opts.from) assertSafeRef(opts.from, "from");
+  } catch (err) {
+    process.stderr.write(`shipnotes: ${err.message}\n`);
     return 2;
   }
 
@@ -82,7 +102,12 @@ export async function main(argv = process.argv.slice(2)) {
   let from = opts["since-tag"] ?? opts.from ?? null;
   let fromNote = "";
   if (!from) {
-    from = latestTag(repo, opts.to);
+    try {
+      from = latestTag(repo, opts.to);
+    } catch (err) {
+      process.stderr.write(`shipnotes: git log failed — ${firstLine(err.message)}\n`);
+      return 1;
+    }
     fromNote = from
       ? ` (since latest tag ${from})`
       : " (no tags found — using full history)";
@@ -114,12 +139,7 @@ export async function main(argv = process.argv.slice(2)) {
         process.stderr.write(`shipnotes: rewriting with ${opts.model}...\n`);
         groups = await rewriteWithClaude(groups, { model: opts.model });
       } catch (err) {
-        const reason =
-          err instanceof Anthropic.AuthenticationError ? "invalid ANTHROPIC_API_KEY"
-          : err instanceof Anthropic.RateLimitError ? "rate limited"
-          : err instanceof Anthropic.APIError ? `API error ${err.status ?? ""}`.trim()
-          : firstLine(err.message);
-        process.stderr.write(`shipnotes: LLM rewrite failed (${reason}) — using heuristic grouping\n`);
+        process.stderr.write(`shipnotes: LLM rewrite failed (${describeLlmError(err)}) — using heuristic grouping\n`);
       }
     } else {
       process.stderr.write("shipnotes: ANTHROPIC_API_KEY not set — using heuristic grouping (pass --no-llm to silence)\n");
@@ -137,7 +157,12 @@ export async function main(argv = process.argv.slice(2)) {
       : renderMarkdown(groups, renderOpts);
 
   if (opts.output) {
-    writeFileSync(opts.output, out);
+    try {
+      writeFileSync(opts.output, out);
+    } catch (err) {
+      process.stderr.write(`shipnotes: could not write ${opts.output} — ${firstLine(err.message)}\n`);
+      return 1;
+    }
     process.stderr.write(`shipnotes: wrote ${opts.output}\n`);
   } else {
     process.stdout.write(out);

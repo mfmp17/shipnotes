@@ -2,8 +2,12 @@ import { SECTION_TITLES } from "./group.js";
 
 const SECTION_ORDER = ["breaking", "features", "fixes", "improvements", "internal"];
 
+function oneLine(value) {
+  return String(value ?? "").replace(/\s+/g, " ").trim();
+}
+
 export function renderMarkdown(groups, { title, date, showHashes = true } = {}) {
-  const lines = [`# ${title}`, ""];
+  const lines = [`# ${oneLine(title)}`, ""];
   if (date) {
     lines.push(`_${date}_`, "");
   }
@@ -13,7 +17,9 @@ export function renderMarkdown(groups, { title, date, showHashes = true } = {}) 
     if (entries.length === 0) continue;
     lines.push(`## ${SECTION_TITLES[section]}`, "");
     for (const entry of entries) {
-      lines.push(showHashes ? `- ${entry.text} (\`${entry.hash}\`)` : `- ${entry.text}`);
+      const text = oneLine(entry.text);
+      const hash = oneLine(entry.hash);
+      lines.push(showHashes && hash ? `- ${text} (\`${hash}\`)` : `- ${text}`);
     }
     lines.push("");
   }
@@ -30,8 +36,8 @@ export function renderJson(groups, { title, date, showHashes = true } = {}) {
       id: section,
       title: SECTION_TITLES[section],
       entries: entries.map((entry) => {
-        const out = { text: entry.text };
-        if (showHashes && entry.hash) out.hash = entry.hash;
+        const out = { text: oneLine(entry.text) };
+        if (showHashes && entry.hash) out.hash = oneLine(entry.hash);
         if (entry.author) out.author = entry.author;
         if (entry.date) out.date = entry.date;
         return out;
@@ -42,11 +48,12 @@ export function renderJson(groups, { title, date, showHashes = true } = {}) {
 }
 
 function escapeHtml(s) {
-  return s
+  return String(s ?? "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 
 export function renderHtml(groups, { title, date, showHashes = true } = {}) {
@@ -77,8 +84,8 @@ export function renderHtml(groups, { title, date, showHashes = true } = {}) {
     if (entries.length === 0) continue;
     parts.push(`<h2>${escapeHtml(SECTION_TITLES[section])}</h2>`, "<ul>");
     for (const entry of entries) {
-      const hash = showHashes ? ` <code>${escapeHtml(entry.hash)}</code>` : "";
-      parts.push(`<li>${escapeHtml(entry.text)}${hash}</li>`);
+      const hash = showHashes && entry.hash ? ` <code>${escapeHtml(oneLine(entry.hash))}</code>` : "";
+      parts.push(`<li>${escapeHtml(oneLine(entry.text))}${hash}</li>`);
     }
     parts.push("</ul>");
   }

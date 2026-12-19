@@ -1,6 +1,6 @@
 # Status
 
-**Last session:** 2026-07-21 (day 7 — Action promoted everywhere, v1 frozen)
+**Last session:** 2026-12-19 (maintenance — deps, security hardening, PR CI)
 **Phase:** 2 (CI integration) — 3 of 5 items done; launch posting still on Fred
 
 ## Current state
@@ -17,7 +17,7 @@ The Action is now the headline, and it has a stable version:
   Verified by `.github/workflows/action-smoke.yml` (manual dispatch): it
   consumes `mfmp17/shipnotes@v1` exactly like an external repo, asserts
   notes generate — run succeeded on GitHub's runners.
-- 33 tests pass.
+- 65 tests pass. Lint, build, and `npm test` run on pull requests.
 
 ## Release procedure note (for future me)
 When shipping a new release: push `vX.Y.Z` (triggers the changelog PR),
@@ -32,6 +32,11 @@ CLI's JSON output as the feed; likely a `--format html` changelog page the
 Action can push to GitHub Pages, so it needs no hosting from us.
 
 ## Open risks / notes
+- 2026-12-19 maintenance: `@anthropic-ai/sdk` 0.110.0 → 1.23.0; engines
+  raised to Node >=20 (SDK 1.x requirement). Git option-injection on
+  `--to`/`--from` closed. CLI now requires the `generate` command. The
+  published `v1` Action tag was not moved. Open PR #2 is an earlier
+  unmerged November bump; this pass supersedes those version pins.
 - Action CI runs are heuristic-only on our repo (no key in CI); optional
   investor ask open to add ANTHROPIC_API_KEY as a repo secret.
 - Rewrite before/after on the landing page is illustrative; replace with

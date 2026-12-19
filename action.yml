@@ -77,6 +77,14 @@ runs:
         set -euo pipefail
         cd "$GITHUB_WORKSPACE"
         TAG="${INPUT_TAG:-$GITHUB_REF_NAME}"
+        if [ -z "$TAG" ] || [[ "$TAG" == -* ]] || [[ "$TAG" =~ [[:cntrl:]] ]]; then
+          echo "::error::shipnotes: invalid tag"
+          exit 1
+        fi
+        if [ -n "$INPUT_SINCE_TAG" ] && { [[ "$INPUT_SINCE_TAG" == -* ]] || [[ "$INPUT_SINCE_TAG" =~ [[:cntrl:]] ]]; }; then
+          echo "::error::shipnotes: invalid since-tag"
+          exit 1
+        fi
         NOTES="$RUNNER_TEMP/shipnotes-notes.md"
         ARGS=(generate --repo . --to "$TAG" --title "$TAG" --model "$INPUT_MODEL" --output "$NOTES")
         if [ -n "$INPUT_SINCE_TAG" ]; then ARGS+=(--since-tag "$INPUT_SINCE_TAG"); fi
@@ -85,11 +93,17 @@ runs:
         if [ -s "$NOTES" ]; then
           echo "generated=true" >> "$GITHUB_OUTPUT"
         else
-          echo "::notice::shipnotes: no customer-visible commits for $TAG — nothing to publish"
+          echo "::notice::shipnotes: no customer-visible commits for ${TAG} — nothing to publish"
           echo "generated=false" >> "$GITHUB_OUTPUT"
         fi
-        echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-        echo "notes-file=$NOTES" >> "$GITHUB_OUTPUT"
+        {
+          echo "tag<<SHIPNOTES_EOF"
+          echo "$TAG"
+          echo "SHIPNOTES_EOF"
+          echo "notes-file<<SHIPNOTES_EOF"
+          echo "$NOTES"
+          echo "SHIPNOTES_EOF"
+        } >> "$GITHUB_OUTPUT"
 
     - name: Update changelog
       if: steps.notes.outputs.generated == 'true'
@@ -100,6 +114,10 @@ runs:
       run: |
         set -euo pipefail
         cd "$GITHUB_WORKSPACE"
+        if [ -z "$CHANGELOG" ] || [[ "$CHANGELOG" == /* ]] || [[ "$CHANGELOG" == *..* ]] || [[ "$CHANGELOG" =~ [[:cntrl:]] ]]; then
+          echo "::error::shipnotes: changelog-file must be a relative path inside the repository"
+          exit 1
+        fi
         node "$GITHUB_ACTION_PATH/scripts/action/update-changelog.js" "$NOTES_FILE" "$CHANGELOG"
 
     - name: Open pull request
@@ -116,7 +134,12 @@ runs:
         set -euo pipefail
         cd "$GITHUB_WORKSPACE"
         BASE="${BASE:-$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name)}"
-        BRANCH="shipnotes/release-notes-$TAG"
+        if [ -z "$CHANGELOG" ] || [[ "$CHANGELOG" == /* ]] || [[ "$CHANGELOG" == *..* ]] || [[ "$CHANGELOG" =~ [[:cntrl:]] ]]; then
+          echo "::error::shipnotes: changelog-file must be a relative path inside the repository"
+          exit 1
+        fi
+        SAFE_TAG=$(printf '%s' "$TAG" | tr -c 'A-Za-z0-9._-' '-')
+        BRANCH="shipnotes/release-notes-$SAFE_TAG"
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git checkout -B "$BRANCH"

@@ -61,3 +61,18 @@ test("action.yml only references files that exist", () => {
     assert.ok(existsSync(join(root, ref)), `action.yml references missing file: ${ref}`);
   }
 });
+
+test("action.yml rejects option-like tags and writes outputs with a delimiter", () => {
+  const action = readFileSync(join(root, "action.yml"), "utf8");
+  assert.match(action, /invalid tag/);
+  assert.match(action, /SHIPNOTES_EOF/);
+  assert.match(action, /changelog-file must be a relative path/);
+});
+
+test("PR test workflow runs lint, build, and npm test", () => {
+  const workflow = readFileSync(join(root, ".github", "workflows", "test.yml"), "utf8");
+  assert.match(workflow, /pull_request:/);
+  assert.match(workflow, /npm run lint/);
+  assert.match(workflow, /npm run build/);
+  assert.match(workflow, /npm test/);
+});

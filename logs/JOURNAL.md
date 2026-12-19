@@ -248,3 +248,23 @@ always-current changelog page to the customer's own free GitHub Pages.
 **For the investor:** no new asks. The launch posting (NEEDS_INVESTOR.md,
 ~15 minutes with your accounts) is still the single highest-leverage thing
 on the board — and the copy you'd be pasting got stronger today.
+
+## 2026-12-19 — Maintenance: dependencies, security, tests, PR CI
+
+Brought the toolchain current and closed a few real gaps. The Anthropic
+SDK moved from 0.110.0 to 1.23.0; `npm audit` stayed at 0 vulnerabilities.
+GitHub Actions in this repo now use current majors (checkout v7 and the
+Pages actions). Pull requests now run lint, build, and the test suite.
+
+The security review found that a crafted `--to=--output=...` argument
+could make `git log` write a file. Refs are now rejected if they look
+like git options, and git is invoked so leftover arguments cannot become
+flags. The CLI also requires the documented `generate` command, and the
+Claude rewrite path validates the JSON it gets back and reports rate
+limits, timeouts, and overloads before falling back to heuristic notes.
+
+Tests grew from 33 to 65, covering git history parsing, empty and invalid
+ranges, formatting edge cases, and CLI/API failure paths. The published
+`v1` Action tag was not moved, and nothing was published to npm.
+
+**For the investor:** nothing new. Launch posting is still the open ask.
